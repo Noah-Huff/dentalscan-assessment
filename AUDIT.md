@@ -1,0 +1,1 @@
+I used the app to do the dental scan. The UX was a little confusing. For instance, I thought my face was centered, but I kept getting red or yellow. Also, I would have appreciated a more visual guide. Maybe an animation showing where I was supposed to hold the phone and how what angle I was supposed to get on all of the photos. 
