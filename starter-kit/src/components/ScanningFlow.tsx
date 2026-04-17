@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { Camera, RefreshCw, CheckCircle2 } from "lucide-react";
+import GuidanceOverlay from "./GuidanceOverlay";
 
 /**
  * CHALLENGE: SCAN ENHANCEMENT
@@ -81,6 +82,7 @@ export default function ScanningFlow() {
             {/* TODO: Implement the Guidance Overlay here */}
             <div className="absolute inset-0 border-2 border-dashed border-zinc-700 pointer-events-none flex items-center justify-center">
                <span className="text-[10px] text-zinc-500 uppercase tracking-widest">Guidance Placeholder</span>
+               <GuidanceOverlay currentStep={currentStep} videoRef={videoRef} />
             </div>
 
             {/* Instruction Overlay */}
