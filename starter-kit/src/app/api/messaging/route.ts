@@ -1,40 +1,44 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
-
-const prisma = new PrismaClient();
-
-/**
- * CHALLENGE: MESSAGING SYSTEM
- * 
- * Your goal is to build a basic communication channel between the Patient and Dentist.
- * 1. Implement the POST handler to save a new message into a Thread.
- * 2. Implement the GET handler to retrieve message history for a given thread.
- * 3. Focus on data integrity and proper relations.
- */
+import { prisma } from "@/lib/prisma";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const threadId = searchParams.get("threadId");
+  const scanId = searchParams.get("scanId");
 
-  if (!threadId) {
-    return NextResponse.json({ error: "Missing threadId" }, { status: 400 });
+  if (!threadId && !scanId) {
+    return NextResponse.json({ error: "Missing threadId or scanId" }, { status: 400 });
   }
 
-  // TODO: Fetch messages for this thread
-  const messages = []; // fetch from prisma
+  const thread = await prisma.thread.findUnique({
+    where: threadId ? { id: threadId } : { scanId: scanId! },
+    include: { messages: { orderBy: { createdAt: "asc" } } },
+  });
 
-  return NextResponse.json({ messages });
+  return NextResponse.json({ messages: thread?.messages ?? [] });
 }
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { threadId, content, sender } = body;
+    const { scanId, threadId, content, sender } = body;
 
-    // TODO: Save message to database
-    console.log(`[STUB] New message in thread ${threadId}: ${content}`);
+    if (!content || !sender) {
+      return NextResponse.json({ error: "Missing content or sender" }, { status: 400 });
+    }
+    if (!scanId && !threadId) {
+      return NextResponse.json({ error: "Missing scanId or threadId" }, { status: 400 });
+    }
 
-    return NextResponse.json({ ok: true });
+    const thread = scanId
+      ? await prisma.thread.upsert({ where: { scanId }, create: { scanId }, update: {} })
+      : await prisma.thread.findUniqueOrThrow({ where: { id: threadId } });
+
+    const message = await prisma.message.create({
+      data: { threadId: thread.id, content, sender },
+    });
+
+    return NextResponse.json({ ok: true, thread, message }, { status: 201 });
   } catch (err) {
     console.error("Messaging API Error:", err);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

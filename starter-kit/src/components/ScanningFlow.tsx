@@ -3,6 +3,7 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { Camera, CheckCircle2, Bell, XCircle } from "lucide-react";
 import GuidanceOverlay from "./GuidanceOverlay";
+import MessageSidebar from "./MessageSidebar";
 
 /**
  * CHALLENGE: SCAN ENHANCEMENT
@@ -22,6 +23,7 @@ export default function ScanningFlow() {
   const [currentStep,    setCurrentStep]    = useState(0);
   const [submitState,    setSubmitState]    = useState<SubmitState>("idle");
   const [unreadCount,    setUnreadCount]    = useState(0);
+  const [scanId,         setScanId]         = useState<string | null>(null);
 
   const VIEWS = [
     { label: "Front View", instruction: "Smile and look straight at the camera." },
@@ -57,7 +59,7 @@ export default function ScanningFlow() {
       body:    JSON.stringify({ images: capturedImages }),
     })
       .then((res) => { if (!res.ok) throw new Error(); return res.json(); })
-      .then(() => { setSubmitState("done"); setUnreadCount((n) => n + 1); })
+      .then((data) => { setScanId(data.scan?.id ?? null); setSubmitState("done"); setUnreadCount((n) => n + 1); })
       .catch(() => setSubmitState("error"));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentStep]); // capturedImages is already populated when step hits 5
@@ -105,20 +107,16 @@ export default function ScanningFlow() {
       <div className="relative w-full max-w-md aspect-[3/4] bg-zinc-950 overflow-hidden flex items-center justify-center">
         {currentStep < 5 ? (
           <>
-            <video 
-              ref={videoRef} 
-              autoPlay 
-              playsInline 
-              className="w-full h-full object-cover grayscale opacity-80" 
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              className="w-full h-full object-cover grayscale opacity-80"
             />
-            
-            {/* TODO: Implement the Guidance Overlay here */}
             <div className="absolute inset-0 border-2 border-dashed border-zinc-700 pointer-events-none flex items-center justify-center">
-               <span className="text-[10px] text-zinc-500 uppercase tracking-widest">Guidance Placeholder</span>
-               <GuidanceOverlay currentStep={currentStep} videoRef={videoRef} />
+              <span className="text-[10px] text-zinc-500 uppercase tracking-widest">Guidance Placeholder</span>
+              <GuidanceOverlay currentStep={currentStep} videoRef={videoRef} />
             </div>
-
-            {/* Instruction Overlay */}
             <div className="absolute bottom-10 left-0 right-0 p-6 bg-gradient-to-t from-black to-transparent text-center">
               <p className="text-sm font-medium">{VIEWS[currentStep].instruction}</p>
             </div>
@@ -158,7 +156,7 @@ export default function ScanningFlow() {
             className="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center active:scale-90 transition-transform"
           >
             <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center">
-               <Camera className="text-black" />
+              <Camera className="text-black" />
             </div>
           </button>
         )}
@@ -166,19 +164,22 @@ export default function ScanningFlow() {
 
       {/* Thumbnails */}
       <div className="flex gap-2 p-4 overflow-x-auto w-full">
-        {VIEWS.map((v, i) => (
-          <div 
-            key={i} 
-            className={`w-16 h-20 rounded border-2 shrink-0 ${i === currentStep ? 'border-blue-500 bg-blue-500/10' : 'border-zinc-800'}`}
+        {VIEWS.map((_, i) => (
+          <div
+            key={i}
+            className={`w-16 h-20 rounded border-2 shrink-0 ${i === currentStep ? "border-blue-500 bg-blue-500/10" : "border-zinc-800"}`}
           >
             {capturedImages[i] ? (
-               <img src={capturedImages[i]} className="w-full h-full object-cover" />
+              <img src={capturedImages[i]} className="w-full h-full object-cover" />
             ) : (
-               <div className="w-full h-full flex items-center justify-center text-[10px] text-zinc-700">{i+1}</div>
+              <div className="w-full h-full flex items-center justify-center text-[10px] text-zinc-700">{i + 1}</div>
             )}
           </div>
         ))}
       </div>
+
+      {/* Quick-Message Sidebar */}
+      {submitState === "done" && scanId && <MessageSidebar scanId={scanId} />}
     </div>
   );
 }
